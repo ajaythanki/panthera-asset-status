@@ -45,4 +45,11 @@ const initialRules: IRule[] = [
   },
 ];
 
-export { initialReading, initialRules };
+// Returns date as YYYY-MM-DD, use minus for the past days
+const getDate = (daysFromToday: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + daysFromToday);
+  return date.toISOString().slice(0, 10);
+};
+
+export { getDate, initialReading, initialRules };

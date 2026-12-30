@@ -1,15 +1,9 @@
-import { body } from "express-validator";
+import { body, query } from "express-validator";
 
 const oneDay = 24 * 60 * 60 * 1000; // hours * minutes * seconds * milliseconds
 
-export const validateReading = [
-  body("assetId")
-    .isString()
-    .withMessage("Asset ID is required")
-    .trim()
-    .notEmpty()
-    .withMessage("Asset ID is required"),
-
+// Asset ID comes from the url on update, so it is not checked here
+export const validateUpdate = [
   body("type")
     .isIn(["vehicle", "generator", "radio"])
     .withMessage("Invalid asset type"),
@@ -48,4 +42,32 @@ export const validateReading = [
     .trim()
     .notEmpty()
     .withMessage("Fault code can not be empty"),
+];
+
+export const validateReading = [
+  body("assetId")
+    .isString()
+    .withMessage("Asset ID is required")
+    .trim()
+    .notEmpty()
+    .withMessage("Asset ID is required"),
+
+  ...validateUpdate,
+];
+
+export const validateFilters = [
+  query("status")
+    .optional()
+    .isIn(["OK", "Warning", "Critical"])
+    .withMessage("Invalid status"),
+
+  query("page")
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage("Page must be 1 or more"),
+
+  query("limit")
+    .optional()
+    .isInt({ min: 1, max: 100 })
+    .withMessage("Limit must be between 1 and 100"),
 ];

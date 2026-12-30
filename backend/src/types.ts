@@ -33,3 +33,9 @@ export interface IAssetStatus {
   status: TStatus;
   reasons: { ruleId: string; status: TStatus; message: string }[];
 }
+
+// Asset saved in the database, with its latest reading and status
+export interface IAsset extends IReading, IAssetStatus {
+  createdAt: Date;
+  updatedAt: Date;
+}

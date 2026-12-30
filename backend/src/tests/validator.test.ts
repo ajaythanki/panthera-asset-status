@@ -2,7 +2,7 @@ import { Request } from "express";
 import { validationResult } from "express-validator";
 import { describe, expect, test } from "vitest";
 import { validateReading } from "../utils/validator.js";
-import { initialReading } from "./test_helper.js";
+import { getDate, initialReading } from "./test_helper.js";
 
 const getErrors = async (changes: object) => {
   const req = { body: { ...initialReading, ...changes } } as Request;
@@ -12,12 +12,6 @@ const getErrors = async (changes: object) => {
   return validationResult(req)
     .array()
     .map((error) => error.msg);
-};
-
-const getDate = (daysFromToday: number) => {
-  const date = new Date();
-  date.setDate(date.getDate() + daysFromToday);
-  return date.toISOString().slice(0, 10);
 };
 
 describe("validation of a reading", () => {
