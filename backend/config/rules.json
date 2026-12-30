@@ -1,0 +1,34 @@
+[
+  {
+    "id": "fuel-critical",
+    "field": "fuelPercent",
+    "operator": "lessThan",
+    "value": 10,
+    "status": "Critical",
+    "message": "Fuel is below 10%"
+  },
+  {
+    "id": "fuel-low",
+    "field": "fuelPercent",
+    "operator": "lessThan",
+    "value": 25,
+    "status": "Warning",
+    "message": "Fuel is below 25%"
+  },
+  {
+    "id": "service-overdue",
+    "field": "daysSinceService",
+    "operator": "greaterThan",
+    "value": 90,
+    "status": "Warning",
+    "message": "Last service was more than 90 days ago"
+  },
+  {
+    "id": "has-fault-codes",
+    "field": "faultCodeCount",
+    "operator": "greaterThan",
+    "value": 0,
+    "status": "Critical",
+    "message": "Asset has fault codes"
+  }
+]
