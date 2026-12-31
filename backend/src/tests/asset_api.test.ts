@@ -1,11 +1,11 @@
 import supertest from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import app from "../app.js";
 import Asset from "../models/asset.js";
+import { createUser, loginAs } from "./test_auth.js";
 import { closeTestDb, connectTestDb } from "./test_db.js";
 import { getDate, initialReading } from "./test_helper.js";
 
-const api = supertest(app);
+let api: ReturnType<typeof supertest.agent>;
 
 // Real date is used by the API, so service date has to be a recent one
 const newReading = { ...initialReading, lastServiceDate: getDate(-10) };
@@ -20,6 +20,10 @@ const criticalReading = {
 beforeAll(async () => {
   await connectTestDb();
   await Asset.init(); // wait for the unique index
+
+  // only operator can add and update assets
+  await createUser("operator");
+  api = await loginAs("operator");
 });
 
 afterAll(closeTestDb);
@@ -208,5 +212,11 @@ describe("when something is wrong with the request or server", () => {
       success: false,
       message: "Unknown endpoint",
     });
+  });
+
+  test("security headers are added to the response", async () => {
+    const response = await api.get("/api/assets").expect(200);
+    expect(response.headers["x-content-type-options"]).toBe("nosniff");
+    expect(response.headers).not.toHaveProperty("x-powered-by");
   });
 });

@@ -2,6 +2,7 @@
 
 export type TAssetType = "vehicle" | "generator" | "radio";
 export type TStatus = "OK" | "Warning" | "Critical";
+export type TRole = "viewer" | "operator";
 
 // Reading sent for an asset
 export interface IReading {
@@ -38,4 +39,23 @@ export interface IAssetStatus {
 export interface IAsset extends IReading, IAssetStatus {
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface IUser {
+  username: string;
+  password: string; // hashed
+  role: TRole;
+}
+
+export interface IUserMethods {
+  comparePassword: (enteredPassword: string) => Promise<boolean>;
+}
+
+// isAuth adds the logged in user to the request
+declare global {
+  namespace Express {
+    interface Request {
+      user?: Pick<IUser, "username" | "role">;
+    }
+  }
 }

@@ -71,3 +71,18 @@ export const validateFilters = [
     .isInt({ min: 1, max: 100 })
     .withMessage("Limit must be between 1 and 100"),
 ];
+
+export const validateLogin = [
+  body("username")
+    .isString()
+    .withMessage("Username is required")
+    .trim()
+    .toLowerCase()
+    .notEmpty()
+    .withMessage("Username is required"),
+
+  // custom check, because isString also allows a list of strings
+  body("password")
+    .custom((value) => typeof value === "string" && value !== "")
+    .withMessage("Password is required"),
+];
