@@ -125,6 +125,11 @@ describe("when there are some assets saved", () => {
     expect(response.body.total).toBe(1);
   });
 
+  test("count of every status is returned, also when list is filtered", async () => {
+    const response = await api.get("/api/assets?status=Critical").expect(200);
+    expect(response.body.counts).toEqual({ OK: 2, Warning: 0, Critical: 1 });
+  });
+
   test("only one page is returned with the total of all pages", async () => {
     const response = await api.get("/api/assets?page=2&limit=2").expect(200);
 

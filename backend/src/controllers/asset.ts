@@ -13,6 +13,19 @@ const getReading = (assetId: string, body: IReading): IReading => {
   return { assetId, type, location, fuelPercent, lastServiceDate, faultCodes };
 };
 
+// Count of assets in every status, like { OK: 10, Warning: 5, Critical: 2 }
+const getStatusCounts = async () => {
+  const counts = { OK: 0, Warning: 0, Critical: 0 };
+  const result = await Asset.aggregate<{ _id: TStatus; count: number }>([
+    { $group: { _id: "$status", count: { $sum: 1 } } },
+  ]);
+
+  result.forEach(({ _id, count }) => {
+    counts[_id] = count;
+  });
+  return counts;
+};
+
 export const getAll = async (
   req: Request,
   res: Response,
@@ -24,15 +37,18 @@ export const getAll = async (
     const limit = Number(req.query.limit) || 20;
     const filter = status ? { status } : {};
 
-    const [assets, total] = await Promise.all([
+    const [assets, total, counts] = await Promise.all([
       Asset.find(filter)
         .sort({ assetId: 1 })
         .skip((page - 1) * limit)
         .limit(limit),
       Asset.countDocuments(filter),
+      getStatusCounts(),
     ]);
 
-    res.status(200).json({ success: true, assets, total, page, limit });
+    res
+      .status(200)
+      .json({ success: true, assets, counts, total, page, limit });
   } catch (error) {
     return next(error);
   }
