@@ -9,6 +9,7 @@ import {
   vi,
 } from "vitest";
 import Asset from "../models/asset.js";
+import AuditLog from "../models/auditLog.js";
 import { refreshStatuses } from "../utils/refreshStatuses.js";
 import { closeTestDb, connectTestDb } from "./test_db.js";
 import { initialReading, initialRules } from "./test_helper.js";
@@ -22,6 +23,7 @@ afterAll(closeTestDb);
 
 beforeEach(async () => {
   await Asset.deleteMany({});
+  await AuditLog.deleteMany({});
   await Asset.create({ ...initialReading, status: "OK", reasons: [] });
 });
 
@@ -33,6 +35,19 @@ describe("when days have passed after the last service", () => {
     expect(updatedCount).toBe(1);
     expect(asset?.status).toBe("Warning");
     expect(asset?.reasons[0].ruleId).toBe("service-overdue");
+  });
+
+  test("change is saved in the audit log with the name system", async () => {
+    await refreshStatuses(initialRules, after91Days);
+
+    const auditLogs = await AuditLog.find().lean();
+    expect(auditLogs).toHaveLength(1);
+    expect(auditLogs[0]).toMatchObject({
+      assetId: "VEH-001",
+      action: "update",
+      changedBy: "system",
+      changes: [{ field: "status", oldValue: "OK", newValue: "Warning" }],
+    });
   });
 
   test("updatedAt is not changed, because no one edited the asset", async () => {
@@ -71,6 +86,7 @@ describe("when a new reading is saved during the refresh", () => {
     const asset = await Asset.findOne({ assetId: "VEH-001" });
     expect(updatedCount).toBe(0);
     expect(asset?.status).toBe("Critical");
+    expect(await AuditLog.countDocuments()).toBe(0);
   });
 });
 

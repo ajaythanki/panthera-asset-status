@@ -41,6 +41,15 @@ export interface IAsset extends IReading, IAssetStatus {
   updatedAt: Date;
 }
 
+// One change of an asset: who changed what, and when
+export interface IAuditLog {
+  assetId: string;
+  action: "create" | "update";
+  changedBy: string;
+  changes: { field: string; oldValue?: unknown; newValue?: unknown }[];
+  createdAt: Date;
+}
+
 export interface IUser {
   username: string;
   password: string; // hashed

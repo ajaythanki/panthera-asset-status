@@ -1,11 +1,12 @@
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 
-let mongoServer: MongoMemoryServer;
+let mongoServer: MongoMemoryReplSet;
 
 // Tests use their own database in memory, so real data is never touched
 const connectTestDb = async () => {
-  mongoServer = await MongoMemoryServer.create();
+  // Transactions work only with a replica set, one server is enough for it
+  mongoServer = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(mongoServer.getUri());
 };
 

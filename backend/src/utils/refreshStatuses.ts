@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
+import mongoose from "mongoose";
 import Asset from "../models/asset.js";
 import { IRule } from "../types.js";
+import { addAuditLog } from "./addAuditLog.js";
 import { getAssetStatus } from "./rulesEngine.js";
 
 // Service can become overdue without a new reading, so check all the assets again
@@ -15,12 +17,18 @@ const refreshStatuses = async (rules: IRule[], today: Date) => {
     if (isSame) continue;
 
     // updatedAt is in the filter, so a reading saved just now is not overwritten
-    const result = await Asset.updateOne(
-      { _id: asset._id, updatedAt: asset.updatedAt },
-      { status, reasons },
-      { timestamps: false }
-    );
-    updatedCount += result.modifiedCount;
+    const isUpdated = await mongoose.connection.transaction(async (session) => {
+      const result = await Asset.updateOne(
+        { _id: asset._id, updatedAt: asset.updatedAt },
+        { status, reasons },
+        { timestamps: false, session }
+      );
+      if (result.modifiedCount === 0) return false;
+
+      await addAuditLog(asset, { ...asset, status }, "system", session);
+      return true;
+    });
+    if (isUpdated) updatedCount++;
   }
 
   return updatedCount;

@@ -1,6 +1,8 @@
 import { NextFunction, Request, Response } from "express";
+import mongoose from "mongoose";
 import Asset from "../models/asset.js";
 import { IReading, TStatus } from "../types.js";
+import { addAuditLog } from "../utils/addAuditLog.js";
 import { RULES } from "../utils/config.js";
 import ErrorHandler from "../utils/ErrorHandler.js";
 import { getAssetStatus } from "../utils/rulesEngine.js";
@@ -59,9 +61,21 @@ export const create = async (
 ) => {
   try {
     const reading = getReading(req.body.assetId, req.body);
-    const asset = await Asset.create({
-      ...reading,
-      ...getAssetStatus(reading, RULES, new Date()),
+
+    // Save asset and audit log together, if one fails then both are not saved
+    const asset = await mongoose.connection.transaction(async (session) => {
+      const newAsset = new Asset({
+        ...reading,
+        ...getAssetStatus(reading, RULES, new Date()),
+      });
+      await newAsset.save({ session });
+      await addAuditLog(
+        null,
+        newAsset.toObject(),
+        req.user!.username,
+        session
+      );
+      return newAsset;
     });
 
     res.status(201).json({ success: true, message: "Asset Created", asset });
@@ -76,15 +90,32 @@ export const updateByID = async (
   next: NextFunction
 ) => {
   try {
-    const asset = await Asset.findOne({ assetId: req.params.id });
-    if (!asset) {
-      return next(new ErrorHandler("Asset not found", 404));
-    }
+    const asset = await mongoose.connection.transaction(async (session) => {
+      const assetToUpdate = await Asset.findOne(
+        { assetId: req.params.id },
+        null,
+        { session }
+      );
+      if (!assetToUpdate) {
+        throw new ErrorHandler("Asset not found", 404);
+      }
+      const oldAsset = assetToUpdate.toObject();
 
-    // Asset ID is taken from the saved asset, so it can not be changed
-    const reading = getReading(asset.assetId, req.body);
-    asset.set({ ...reading, ...getAssetStatus(reading, RULES, new Date()) });
-    await asset.save();
+      // Asset ID is taken from the saved asset, so it can not be changed
+      const reading = getReading(assetToUpdate.assetId, req.body);
+      assetToUpdate.set({
+        ...reading,
+        ...getAssetStatus(reading, RULES, new Date()),
+      });
+      await assetToUpdate.save({ session });
+      await addAuditLog(
+        oldAsset,
+        assetToUpdate.toObject(),
+        req.user!.username,
+        session
+      );
+      return assetToUpdate;
+    });
 
     res.status(200).json({ success: true, message: "Asset Updated", asset });
   } catch (error) {

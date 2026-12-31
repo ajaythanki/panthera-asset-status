@@ -20,13 +20,14 @@ const startServer = async () => {
     await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
     logger.info(`Connected to MongoDB: ${mongoose.connection.host}`);
 
-    // Rules can be changed before a restart, so refresh once at the start also
-    await updateStatuses();
-    setInterval(updateStatuses, oneHour);
-
     app.listen(PORT, () => {
       logger.info(`Server running on port ${PORT}`);
     });
+
+    // Rules can be changed before a restart, so refresh once at the start also
+    // It can take a minute for 10,000 assets, so it runs after the server is started
+    updateStatuses();
+    setInterval(updateStatuses, oneHour);
   } catch (error) {
     logger.error("Failed to start the server:", error);
     process.exit(1);
