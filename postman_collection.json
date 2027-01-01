@@ -175,6 +175,13 @@
           }
         },
         {
+          "name": "Get assets by type and status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/assets?type=vehicle&status=Critical"
+          }
+        },
+        {
           "name": "Get one asset",
           "request": {
             "method": "GET",

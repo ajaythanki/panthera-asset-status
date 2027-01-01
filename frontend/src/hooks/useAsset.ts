@@ -12,9 +12,9 @@ import {
   updateAsset,
 } from "../api/assetApi";
 import { REFRESH_TIME } from "../constants";
-import { IPage, TStatus } from "../types";
+import { IPage, TAssetType, TStatus } from "../types";
 
-const useAssets = (params: IPage & { status?: TStatus }) => {
+const useAssets = (params: IPage & { status?: TStatus; type?: TAssetType }) => {
   return useQuery({
     queryKey: ["assets", params],
     queryFn: () => getAllAssets(params),

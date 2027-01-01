@@ -9,23 +9,30 @@ import { useState } from "react";
 import { useSelector } from "react-redux";
 import AssetDialog from "../components/AssetDialog";
 import AssetTable from "../components/AssetTable";
+import AssetTypeFilter from "../components/AssetTypeFilter";
 import ErrorMessage from "../components/ErrorMessage";
 import StatusFilter from "../components/StatusFilter";
 import { useAssets } from "../hooks/useAsset";
 import { TRootState } from "../redux/store";
-import { IAsset, TStatus } from "../types";
+import { IAsset, TAssetType, TStatus } from "../types";
 
 const DashboardPage = () => {
   const user = useSelector((state: TRootState) => state.user.user);
   const canEdit = user?.role === "operator" || user?.role === "admin";
 
   const [status, setStatus] = useState<TStatus>();
+  const [assetType, setAssetType] = useState<TAssetType>();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [assetToEdit, setAssetToEdit] = useState<IAsset>();
 
-  const { data, error, isPending, refetch } = useAssets({ status, page, limit });
+  const { data, error, isPending, refetch } = useAssets({
+    status,
+    type: assetType,
+    page,
+    limit,
+  });
 
   const openDialog = (asset?: IAsset) => {
     setAssetToEdit(asset);
@@ -37,14 +44,23 @@ const DashboardPage = () => {
     setPage(1); // new list can have fewer pages
   };
 
+  const handleAssetTypeChange = (newAssetType?: TAssetType) => {
+    setAssetType(newAssetType);
+    setPage(1); // new list can have fewer pages
+  };
+
   return (
     <>
-      <Box sx={{ display: "flex", alignItems: "center", mb: 2, minHeight: 40 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
         <Typography variant="h1">Assets</Typography>
+        <AssetTypeFilter
+          selected={assetType}
+          onChange={handleAssetTypeChange}
+        />
         {canEdit && (
           <Button
             variant="contained"
-            sx={{ ml: "auto" }}
+            sx={{ ml: "auto", flexShrink: 0 }}
             onClick={() => openDialog()}
           >
             Add asset
@@ -66,8 +82,8 @@ const DashboardPage = () => {
           <Paper variant="outlined" sx={{ mt: 2 }}>
             {data.total === 0 ? (
               <Typography sx={{ p: 4, color: "text.secondary" }}>
-                {status
-                  ? `No assets are ${status} right now.`
+                {status || assetType
+                  ? "No assets match these filters."
                   : "No assets yet. They will be shown here after an operator adds them."}
               </Typography>
             ) : (

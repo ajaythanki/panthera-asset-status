@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import mongoose from "mongoose";
 import Asset from "../models/asset.js";
-import { IReading, TStatus } from "../types.js";
+import { IReading, TAssetType, TStatus } from "../types.js";
 import { addAuditLog } from "../utils/addAuditLog.js";
 import ErrorHandler from "../utils/ErrorHandler.js";
 import { getRules } from "../utils/getRules.js";
@@ -34,9 +34,13 @@ export const getAll = async (
 ) => {
   try {
     const status = req.query.status as TStatus | undefined;
+    const assetType = req.query.type as TAssetType | undefined;
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 20;
-    const filter = status ? { status } : {};
+    const filter = {
+      ...(status && { status }),
+      ...(assetType && { type: assetType }),
+    };
 
     const [assets, total, counts] = await Promise.all([
       Asset.find(filter)

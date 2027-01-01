@@ -14,7 +14,7 @@ Passwords of the `admin`, `operator` and `viewer` users are in the submission em
 - Rules engine, with rules in a JSON file that an admin can change with the API
 - Viewer can only read, operator can also add and update assets, and admin can also change the rules
 - Audit log of every change: who changed what, and when
-- Dashboard with assets by status and a filter
+- Dashboard with assets by status, and filters for status and type
 - Seed script with 50 made up assets
 - All the tests run on GitHub after every push
 
@@ -136,7 +136,7 @@ All the requests are in `postman_collection.json`. Import it in Postman, fill th
 | POST | `/api/auth/login` | Anyone | Login with `username` and `password` |
 | POST | `/api/auth/logout` | Anyone | Logout |
 | GET | `/api/auth/me` | All roles | Logged in user |
-| GET | `/api/assets?status=&page=&limit=` | All roles | List of assets, and count of every status |
+| GET | `/api/assets?status=&type=&page=&limit=` | All roles | List of assets, and count of every status |
 | GET | `/api/assets/:id` | All roles | One asset |
 | POST | `/api/assets` | Operator, admin | Add an asset |
 | PUT | `/api/assets/:id` | Operator, admin | Update an asset with a new reading |
@@ -220,12 +220,13 @@ The Postman collection is made first, so the frontend does not wait for the back
 
 ## How I used AI
 
-I used Claude Code for this project. It wrote the code, tests, Docker files, CI file and the text of this README, one step at a time.
+I used Claude Code for this project. It wrote most of the code, and the tests, Docker files, CI file and the text of this README, one step at a time.
 
 What I did:
 
 - Read almost all the files of every step before committing them.
 - Asked for the admin role and the rules API, where a rule of the database is used first and the JSON file is the fallback.
+- Built the filter by asset type, in the API and on the dashboard. Claude Code reviewed it, and added the tests.
 - Gave the main ideas for the architecture note: one server on the local network, CSV and Excel import, Postman collection, and how to split the work between interns. Claude Code corrected them and added the part about 10,000 assets.
 - Created the database on MongoDB Atlas and the live server on Render, and added the data.
 - Tested the live site as all three users, and the rules API with Postman.

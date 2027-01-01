@@ -110,7 +110,10 @@ export const validateFilters = [
     .optional()
     .isIn(["OK", "Warning", "Critical"])
     .withMessage("Invalid status"),
-
+  query("type")
+    .optional()
+    .isIn(["vehicle", "generator", "radio"])
+    .withMessage("Invalid asset type"),
   ...validatePage,
 ];
 

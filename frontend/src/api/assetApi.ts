@@ -3,11 +3,14 @@ import {
   IAuditLogList,
   IPage,
   IReading,
+  TAssetType,
   TStatus,
 } from "../types";
 import api from "./axios";
 
-const getAllAssets = async (params: IPage & { status?: TStatus }) => {
+const getAllAssets = async (
+  params: IPage & { status?: TStatus; type?: TAssetType }
+) => {
   const { data } = await api.get<IAssetList>("/assets", { params });
   return data;
 };

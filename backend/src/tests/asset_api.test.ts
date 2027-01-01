@@ -125,6 +125,24 @@ describe("when there are some assets saved", () => {
     expect(response.body.total).toBe(1);
   });
 
+  test("assets can be filtered by type", async () => {
+    const response = await api.get("/api/assets?type=radio").expect(200);
+
+    expect(response.body.assets).toHaveLength(1);
+    expect(response.body.assets[0].assetId).toBe("RAD-001");
+    expect(response.body.total).toBe(1);
+  });
+
+  test.each([
+    ["generator", 1],
+    ["vehicle", 0],
+  ])("type %s can be used together with status", async (type, total) => {
+    const response = await api
+      .get(`/api/assets?type=${type}&status=Critical`)
+      .expect(200);
+    expect(response.body.total).toBe(total);
+  });
+
   test("count of every status is returned, also when list is filtered", async () => {
     const response = await api.get("/api/assets?status=Critical").expect(200);
     expect(response.body.counts).toEqual({ OK: 2, Warning: 0, Critical: 1 });
@@ -140,6 +158,7 @@ describe("when there are some assets saved", () => {
 
   test.each([
     ["status", "status=Broken", "Invalid status"],
+    ["type", "type=plane", "Invalid asset type"],
     ["page", "page=0", "Page must be 1 or more"],
     ["limit", "limit=500", "Limit must be between 1 and 100"],
   ])("fails with status code 400 if %s is wrong", async (key, query, message) => {

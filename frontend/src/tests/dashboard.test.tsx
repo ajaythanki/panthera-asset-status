@@ -91,6 +91,38 @@ describe("list of the assets", () => {
     expect(button).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("can be filtered by type and filter can be removed", async () => {
+    const requests = startFakeServer(viewerRoutes);
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(await screen.findByRole("combobox", { name: "Type" }));
+    await user.click(screen.getByRole("option", { name: "generator" }));
+    expect(screen.getByRole("combobox", { name: "Type" })).toHaveTextContent(
+      "generator"
+    );
+    expect(requests.at(-1)?.params).toMatchObject({ type: "generator", page: 1 });
+
+    await user.click(screen.getByRole("combobox", { name: "Type" }));
+    await user.click(screen.getByRole("option", { name: "All" }));
+    expect(screen.getByRole("combobox", { name: "Type" })).toHaveTextContent("All");
+  });
+
+  test("tells that no assets match when filtered list is empty", async () => {
+    startFakeServer({
+      ...viewerRoutes,
+      "GET /assets": [200, { ...assetList, assets: [], total: 0 }],
+    });
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(await screen.findByRole("combobox", { name: "Type" }));
+    await user.click(screen.getByRole("option", { name: "radio" }));
+    expect(
+      await screen.findByText("No assets match these filters.")
+    ).toBeVisible();
+  });
+
   test("tells what to do when there are no assets", async () => {
     startFakeServer({
       ...operatorRoutes,
