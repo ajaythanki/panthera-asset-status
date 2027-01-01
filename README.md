@@ -1,3 +1,151 @@
 # Asset Status Service
 
 Tracks vehicles, generators and radios, and works out whether each one is OK, Warning or Critical.
+
+**Live link:** https://panthera-asset-status.onrender.com
+
+Passwords of the `operator` and `viewer` users are in the submission email. The free server sleeps after 15 minutes, so the first page can take about a minute to open.
+
+## Features
+
+- REST API that accepts readings: asset ID, type, location, fuel, last service date and fault codes
+- Rules engine, with all the rules in one JSON file
+- Two roles: viewer can only read, operator can also add and update assets
+- Audit log of every change: who changed what, and when
+- Dashboard with assets by status and a filter
+- Seed script with 50 made up assets
+
+**Backend:** Node.js, TypeScript, Express, MongoDB
+**Frontend:** React, TypeScript, Material UI, React Query, Redux Toolkit
+**Tests:** Vitest, Supertest, Testing Library
+
+## Run it with Docker
+
+Only Docker is needed.
+
+```bash
+git clone https://github.com/ajaythanki/panthera-asset-status.git
+cd panthera-asset-status
+cp .env.example .env
+```
+
+Fill the three empty values in `.env`:
+
+| Name | Value |
+| --- | --- |
+| `JWT_SECRET` | At least 32 characters, can be created with `openssl rand -hex 32` |
+| `OPERATOR_PASSWORD` | At least 8 characters |
+| `VIEWER_PASSWORD` | At least 8 characters |
+
+Then start it:
+
+```bash
+docker compose up -d --build
+```
+
+Open http://localhost:8080 and login as `operator` or `viewer`. The users and 50 assets are added on the first start.
+
+- Use another port: change `PORT` in `.env`
+- Stop it: `docker compose down`
+- Stop it and delete all the data: `docker compose down -v`
+
+## Run the tests
+
+Needs Node.js 22. The first backend run downloads a small MongoDB for the tests.
+
+```bash
+cd backend
+npm install
+npm test
+```
+
+```bash
+cd frontend
+npm install
+npm test
+```
+
+## Run it for development
+
+MongoDB has to run as a replica set, because the audit log needs transactions. This starts one with Docker:
+
+```bash
+docker run -d --name asset-mongo -p 27017:27017 mongo:8.0 --replSet rs0
+docker exec asset-mongo mongosh --quiet --eval 'rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "127.0.0.1:27017" }] })'
+```
+
+Start the backend on port 8080. Fill `JWT_SECRET` and both passwords in `.env` before the seed.
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+npm run seed
+npm run dev
+```
+
+Start the frontend in another terminal, then open http://localhost:5173.
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+## Change the rules
+
+Rules are in `backend/config/rules.json`:
+
+```json
+{
+  "id": "fuel-low",
+  "field": "fuelPercent",
+  "operator": "lessThan",
+  "value": 25,
+  "status": "Warning",
+  "message": "Fuel is below 25%"
+}
+```
+
+- `field` can be `fuelPercent`, `daysSinceService` or `faultCodeCount`
+- `operator` can be `lessThan` or `greaterThan`
+- `status` can be `Warning` or `Critical`
+
+Restart the app after a change with `docker compose restart app`. All the assets are checked again with the new rules. The server does not start if a rule is wrong.
+
+If more than one rule matches, the most serious one sets the status, and all the reasons are shown.
+
+## API
+
+| Method | Path | Who | What it does |
+| --- | --- | --- | --- |
+| POST | `/api/auth/login` | Anyone | Login with `username` and `password` |
+| POST | `/api/auth/logout` | Anyone | Logout |
+| GET | `/api/auth/me` | Both roles | Logged in user |
+| GET | `/api/assets?status=&page=&limit=` | Both roles | List of assets, and count of every status |
+| GET | `/api/assets/:id` | Both roles | One asset |
+| POST | `/api/assets` | Operator | Add an asset |
+| PUT | `/api/assets/:id` | Operator | Update an asset with a new reading |
+| GET | `/api/audit-logs?assetId=&page=&limit=` | Both roles | Changes, newest first |
+
+Example of a reading:
+
+```json
+{
+  "assetId": "VEH-101",
+  "type": "vehicle",
+  "location": { "latitude": 21.15, "longitude": 79.09 },
+  "fuelPercent": 22,
+  "lastServiceDate": "2026-12-01",
+  "faultCodes": []
+}
+```
+
+## Good to know
+
+- "Service overdue by more than 90 days" is read as: last service was more than 90 days ago, because readings do not have a next service date.
+- A service can become overdue without a new reading, so all the statuses are checked again every hour. These changes are saved in the audit log as `system`.
+- Radios have no fuel, so `fuelPercent` is their battery level.
+- Asset and its audit log entry are saved in one transaction, so a change can not be saved without its log.
+- Login token is in an HttpOnly cookie, so scripts in the page can not read it.
+- Login is blocked for 15 minutes after 10 wrong passwords.
