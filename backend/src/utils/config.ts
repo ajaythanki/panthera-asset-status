@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { defaultRulesPath, loadRules } from "./loadRules.js";
 
@@ -17,7 +18,19 @@ if (JWT_SECRET.length < 32) {
 
 const COOKIE_SECURE = process.env.COOKIE_SECURE !== "false";
 
+// Folder created by npm run build in frontend
+const FRONTEND_PATH = fileURLToPath(
+  new URL("../../../frontend/dist", import.meta.url)
+);
+
 // Rules are loaded only once, so restart the server after changing them
 const RULES = await loadRules(process.env.RULES_PATH || defaultRulesPath);
 
-export { COOKIE_SECURE, JWT_SECRET, MONGODB_URI, PORT, RULES };
+export {
+  COOKIE_SECURE,
+  FRONTEND_PATH,
+  JWT_SECRET,
+  MONGODB_URI,
+  PORT,
+  RULES,
+};
