@@ -1,5 +1,7 @@
 # Asset Status Service
 
+[![Tests](https://github.com/ajaythanki/panthera-asset-status/actions/workflows/tests.yml/badge.svg)](https://github.com/ajaythanki/panthera-asset-status/actions/workflows/tests.yml)
+
 Tracks vehicles, generators and radios, and works out whether each one is OK, Warning or Critical.
 
 **Live link:** https://panthera-asset-status.onrender.com
@@ -14,6 +16,7 @@ Passwords of the `operator` and `viewer` users are in the submission email. The 
 - Audit log of every change: who changed what, and when
 - Dashboard with assets by status and a filter
 - Seed script with 50 made up assets
+- All the tests run on GitHub after every push
 
 **Backend:** Node.js, TypeScript, Express, MongoDB
 **Frontend:** React, TypeScript, Material UI, React Query, Redux Toolkit
