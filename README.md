@@ -217,3 +217,17 @@ The slow part is the status check that runs every hour. It takes 0.15 seconds wh
 | 4 | Save in groups, archive old audit logs | Page to change the rules | Full install on a clean computer |
 
 The Postman collection is made first, so the frontend does not wait for the backend. I would do the design and security work, review every pull request, and merge only when the tests pass. With 2 interns, they share the third column, and the adapter and rules page move to later.
+
+## How I used AI
+
+I used Claude Code for this project. It wrote the code, tests, Docker files, CI file and the text of this README, one step at a time.
+
+What I did:
+
+- Read almost all the files of every step before committing them.
+- Asked for the admin role and the rules API, where a rule of the database is used first and the JSON file is the fallback.
+- Gave the main ideas for the architecture note: one server on the local network, CSV and Excel import, Postman collection, and how to split the work between interns. Claude Code corrected them and added the part about 10,000 assets.
+- Created the database on MongoDB Atlas and the live server on Render, and added the data.
+- Tested the live site as all three users, and the rules API with Postman.
+
+All the assets are made up, no real data is used.
