@@ -152,3 +152,54 @@ Example of a reading:
 - Asset and its audit log entry are saved in one transaction, so a change can not be saved without its log.
 - Login token is in an HttpOnly cookie, so scripts in the page can not read it.
 - Login is blocked for 15 minutes after 10 wrong passwords.
+- Rules are in a JSON file and not in the database, because they change rarely and the file is checked when the server starts. The cost is that a change needs a restart and access to the server.
+
+## Architecture note
+
+One server runs the app and the database. A reading comes to the API, it is validated, the rules engine gives it a status, and it is saved with an audit log entry. The dashboard uses the same API.
+
+### 1. Running offline on the customer's own servers
+
+The customer installs the app on one server inside their building. Other computers open it in a browser over the local network, so they need no internet and no installation. I thought about a desktop app with Electron, but then every computer has to be installed and updated.
+
+Docker makes this possible, because Node.js, the app and MongoDB can be packed into one file:
+
+```bash
+# On a computer with internet
+docker compose build
+docker compose pull mongo
+docker save asset-status mongo:8.0 | gzip > asset-status.tar.gz
+
+# On the customer's server
+docker load -i asset-status.tar.gz
+docker compose up -d --no-build --pull never
+```
+
+The file goes to the server on a USB drive, with `docker-compose.yml`, `.env` and `backend/config`. An update is done the same way, after a backup with `mongodump`. I tested the install, backup and restore on a Docker network with no internet.
+
+Before a real customer uses it, I would remove the sample assets from the seed and add https.
+
+### 2. Data from several source systems
+
+A customer can have one system for fuel, another for service dates and another for radios, and each one has its own format. I would write a small adapter for each system. It converts the data to our reading format, for example 30 litres in a 60 litre tank becomes 50%. After that, validation and rules are the same for every system.
+
+I would start with CSV and Excel import, because most systems can export a file. Correct rows are saved, and wrong rows are shown with the reason.
+
+Two things have to be added first: matching the ID of each system with our asset ID, and saving the time and source of every value, so an old value never replaces a newer one.
+
+### 3. Scale to 10,000 assets
+
+One server is enough. I tested with 10,000 assets on my computer, and the last page of the list opens in 20 ms, because the list has paging and an index.
+
+The slow part is the status check that runs every hour. It takes 0.15 seconds when nothing changed, but 62 seconds if every asset changed, because they are saved one by one. So I would first save them in groups. After that I would archive old audit logs, because they grow every day and assets do not.
+
+### 4. Next 4 weeks with 3 interns
+
+| Week | Intern 1: backend | Intern 2: frontend | Intern 3: testing and deployment |
+| --- | --- | --- | --- |
+| 1 | Postman collection, then CSV import API | Import page with sample data | Offline install script and guide |
+| 2 | Excel import, match IDs of other systems | Show wrong rows, connect page to the API | Test the import from start to end |
+| 3 | First adapter | Asset details page | Backup, and a test with 10,000 assets |
+| 4 | Save in groups, rules in the database | Page to change the rules | Full install on a clean computer |
+
+The Postman collection is made first, so the frontend does not wait for the backend. I would do the design and security work, review every pull request, and merge only when the tests pass. With 2 interns, they share the third column, and the adapter and rules page move to later.
