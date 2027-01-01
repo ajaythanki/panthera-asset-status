@@ -66,8 +66,16 @@ export const isOperator = (
   res: Response,
   next: NextFunction
 ) => {
-  if (req.user?.role !== "operator") {
+  // Admin can do everything that an operator can
+  if (req.user?.role !== "operator" && req.user?.role !== "admin") {
     return next(new ErrorHandler("Only operator can do this", 403));
+  }
+  next();
+};
+
+export const isAdmin = (req: Request, res: Response, next: NextFunction) => {
+  if (req.user?.role !== "admin") {
+    return next(new ErrorHandler("Only admin can do this", 403));
   }
   next();
 };

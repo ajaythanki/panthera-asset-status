@@ -30,7 +30,8 @@ const FRONTEND_PATH = fileURLToPath(
   new URL("../../../frontend/dist", import.meta.url)
 );
 
-// Rules are loaded only once, so restart the server after changing them
+// Rules of the json file are loaded only once, so restart the server after changing it
+// Use getRules to get them with the rules of the database
 const RULES = await loadRules(process.env.RULES_PATH || defaultRulesPath);
 
 export {

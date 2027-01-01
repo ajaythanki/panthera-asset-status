@@ -1,10 +1,10 @@
 import { isDeepStrictEqual } from "node:util";
 import { ClientSession } from "mongoose";
 import AuditLog from "../models/auditLog.js";
-import { IAsset, IAuditLog } from "../types.js";
+import { IAsset, IAuditLog, IRule } from "../types.js";
 
 // reasons are not here, because they always come from these values and the rules
-const fields = [
+const assetFields = [
   "type",
   "location",
   "fuelPercent",
@@ -13,12 +13,19 @@ const fields = [
   "status",
 ] as const;
 
-const getChanges = (oldAsset: IAsset | null, newAsset: IAsset) => {
+const ruleFields = ["field", "operator", "value", "status", "message"] as const;
+
+// Works for both assets and rules, oldData is null if it is new
+const getChanges = <T>(
+  fields: readonly (keyof T & string)[],
+  oldData: T | null,
+  newData: T
+) => {
   const changes: IAuditLog["changes"] = [];
 
   fields.forEach((field) => {
-    const oldValue = oldAsset?.[field];
-    const newValue = newAsset[field];
+    const oldValue = oldData?.[field];
+    const newValue = newData[field];
 
     if (!isDeepStrictEqual(oldValue, newValue)) {
       changes.push({ field, oldValue, newValue });
@@ -35,7 +42,7 @@ const addAuditLog = async (
   changedBy: string,
   session: ClientSession
 ) => {
-  const changes = getChanges(oldAsset, newAsset);
+  const changes = getChanges(assetFields, oldAsset, newAsset);
   if (changes.length === 0) return;
 
   const auditLog = new AuditLog({
@@ -47,4 +54,22 @@ const addAuditLog = async (
   await auditLog.save({ session });
 };
 
-export { addAuditLog };
+const addRuleAuditLog = async (
+  oldRule: IRule | null, // null for a new rule
+  newRule: IRule,
+  changedBy: string,
+  session: ClientSession
+) => {
+  const changes = getChanges(ruleFields, oldRule, newRule);
+  if (changes.length === 0) return;
+
+  const auditLog = new AuditLog({
+    ruleId: newRule.id,
+    action: oldRule ? "update" : "create",
+    changedBy,
+    changes,
+  });
+  await auditLog.save({ session });
+};
+
+export { addAuditLog, addRuleAuditLog };

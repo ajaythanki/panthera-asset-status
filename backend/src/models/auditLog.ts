@@ -3,7 +3,13 @@ import { IAuditLog } from "../types.js";
 
 const auditLogSchema = new mongoose.Schema<IAuditLog>(
   {
-    assetId: { type: String, required: true },
+    assetId: {
+      type: String,
+      required: function (this: IAuditLog) {
+        return !this.ruleId;
+      },
+    },
+    ruleId: String,
     action: { type: String, enum: ["create", "update"], required: true },
     changedBy: { type: String, required: true }, // username or system
     changes: [

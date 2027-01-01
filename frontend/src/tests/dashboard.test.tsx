@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 import {
+  admin,
   operator,
   renderApp,
   startFakeServer,
@@ -46,6 +47,21 @@ const fillInput = async (label: RegExp, value: string) => {
   await user.clear(input);
   await user.type(input, value);
 };
+
+describe("when admin is logged in", () => {
+  test("add and edit buttons are shown", async () => {
+    startFakeServer({
+      ...operatorRoutes,
+      "GET /auth/me": [200, { user: admin }],
+    });
+    renderApp();
+
+    expect(
+      await screen.findByRole("button", { name: "Edit GEN-001" })
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add asset" })).toBeVisible();
+  });
+});
 
 describe("list of the assets", () => {
   test("shows status of an asset with the reason", async () => {

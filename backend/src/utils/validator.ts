@@ -55,6 +55,44 @@ export const validateReading = [
   ...validateUpdate,
 ];
 
+// Rule ID comes from the url on update, so it is not checked here
+export const validateRuleUpdate = [
+  body("field")
+    .isIn(["fuelPercent", "daysSinceService", "faultCodeCount"])
+    .withMessage("Invalid rule field"),
+
+  body("operator")
+    .isIn(["lessThan", "greaterThan"])
+    .withMessage("Invalid operator"),
+
+  // custom check, because isFloat also allows a list of numbers
+  body("value")
+    .custom((value) => typeof value === "number" && value >= 0)
+    .withMessage("Value must be a number, 0 or more"),
+
+  body("status")
+    .isIn(["Warning", "Critical"])
+    .withMessage("Status must be Warning or Critical"),
+
+  body("message")
+    .isString()
+    .withMessage("Message is required")
+    .trim()
+    .notEmpty()
+    .withMessage("Message is required"),
+];
+
+export const validateNewRule = [
+  // ID is used in the url, so only simple text is allowed
+  body("id")
+    .isString()
+    .withMessage("Rule ID is required")
+    .matches(/^[a-z0-9-]+$/)
+    .withMessage("Rule ID can have only small letters, numbers and -"),
+
+  ...validateRuleUpdate,
+];
+
 export const validatePage = [
   query("page")
     .optional()

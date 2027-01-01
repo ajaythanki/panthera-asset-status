@@ -6,13 +6,13 @@ Tracks vehicles, generators and radios, and works out whether each one is OK, Wa
 
 **Live link:** https://panthera-asset-status.onrender.com
 
-Passwords of the `operator` and `viewer` users are in the submission email. The free server sleeps after 15 minutes, so the first page can take about a minute to open.
+Passwords of the `admin`, `operator` and `viewer` users are in the submission email. The free server sleeps after 15 minutes, so the first page can take about a minute to open.
 
 ## Features
 
 - REST API that accepts readings: asset ID, type, location, fuel, last service date and fault codes
-- Rules engine, with all the rules in one JSON file
-- Two roles: viewer can only read, operator can also add and update assets
+- Rules engine, with rules in a JSON file that an admin can change with the API
+- Viewer can only read, operator can also add and update assets, and admin can also change the rules
 - Audit log of every change: who changed what, and when
 - Dashboard with assets by status and a filter
 - Seed script with 50 made up assets
@@ -32,11 +32,12 @@ cd panthera-asset-status
 cp .env.example .env
 ```
 
-Fill the three empty values in `.env`:
+Fill the four empty values in `.env`:
 
 | Name | Value |
 | --- | --- |
 | `JWT_SECRET` | At least 32 characters, can be created with `openssl rand -hex 32` |
+| `ADMIN_PASSWORD` | At least 8 characters |
 | `OPERATOR_PASSWORD` | At least 8 characters |
 | `VIEWER_PASSWORD` | At least 8 characters |
 
@@ -46,7 +47,7 @@ Then start it:
 docker compose up -d --build
 ```
 
-Open http://localhost:8080 and login as `operator` or `viewer`. The users and 50 assets are added on the first start.
+Open http://localhost:8080 and login as `admin`, `operator` or `viewer`. The users and 50 assets are added on the first start.
 
 - Use another port: change `PORT` in `.env`
 - Stop it: `docker compose down`
@@ -77,7 +78,7 @@ docker run -d --name asset-mongo -p 27017:27017 mongo:8.0 --replSet rs0
 docker exec asset-mongo mongosh --quiet --eval 'rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "127.0.0.1:27017" }] })'
 ```
 
-Start the backend on port 8080. Fill `JWT_SECRET` and both passwords in `.env` before the seed.
+Start the backend on port 8080. Fill `JWT_SECRET` and the three passwords in `.env` before the seed.
 
 ```bash
 cd backend
@@ -97,16 +98,22 @@ npm run dev
 
 ## Change the rules
 
-Rules are in `backend/config/rules.json`:
+The app starts with the rules in `backend/config/rules.json`. Admin can update them or add new ones with the API, and these are saved in the database. If the database has a rule with the same `id`, it is used instead of the rule in the file.
+
+This changes the fuel warning from 25% to 30%. Login as `admin` first:
+
+```
+PUT /api/rules/fuel-low
+```
+
 
 ```json
 {
-  "id": "fuel-low",
   "field": "fuelPercent",
   "operator": "lessThan",
-  "value": 25,
+  "value": 30,
   "status": "Warning",
-  "message": "Fuel is below 25%"
+  "message": "Fuel is below 30%"
 }
 ```
 
@@ -114,22 +121,29 @@ Rules are in `backend/config/rules.json`:
 - `operator` can be `lessThan` or `greaterThan`
 - `status` can be `Warning` or `Critical`
 
-Restart the app after a change with `docker compose restart app`. All the assets are checked again with the new rules. The server does not start if a rule is wrong.
+All the assets are checked again with the new rule, without a restart. The change is saved in the audit log.
+
+The file can also be changed, for example before the first install. Then restart the app with `docker compose restart app`. The server does not start if a rule in the file is wrong.
 
 If more than one rule matches, the most serious one sets the status, and all the reasons are shown.
 
 ## API
 
+All the requests are in `postman_collection.json`. Import it in Postman, fill the passwords in its variables, and login first.
+
 | Method | Path | Who | What it does |
 | --- | --- | --- | --- |
 | POST | `/api/auth/login` | Anyone | Login with `username` and `password` |
 | POST | `/api/auth/logout` | Anyone | Logout |
-| GET | `/api/auth/me` | Both roles | Logged in user |
-| GET | `/api/assets?status=&page=&limit=` | Both roles | List of assets, and count of every status |
-| GET | `/api/assets/:id` | Both roles | One asset |
-| POST | `/api/assets` | Operator | Add an asset |
-| PUT | `/api/assets/:id` | Operator | Update an asset with a new reading |
-| GET | `/api/audit-logs?assetId=&page=&limit=` | Both roles | Changes, newest first |
+| GET | `/api/auth/me` | All roles | Logged in user |
+| GET | `/api/assets?status=&page=&limit=` | All roles | List of assets, and count of every status |
+| GET | `/api/assets/:id` | All roles | One asset |
+| POST | `/api/assets` | Operator, admin | Add an asset |
+| PUT | `/api/assets/:id` | Operator, admin | Update an asset with a new reading |
+| GET | `/api/rules` | All roles | Rules that are used now, and if they come from the file or database |
+| POST | `/api/rules` | Admin | Add a rule |
+| PUT | `/api/rules/:id` | Admin | Update a rule |
+| GET | `/api/audit-logs?assetId=&page=&limit=` | All roles | Changes, newest first |
 
 Example of a reading:
 
@@ -152,7 +166,7 @@ Example of a reading:
 - Asset and its audit log entry are saved in one transaction, so a change can not be saved without its log.
 - Login token is in an HttpOnly cookie, so scripts in the page can not read it.
 - Login is blocked for 15 minutes after 10 wrong passwords.
-- Rules are in a JSON file and not in the database, because they change rarely and the file is checked when the server starts. The cost is that a change needs a restart and access to the server.
+- Rules of the file always work, even with an empty database. Only the rules changed by an admin are saved in the database.
 
 ## Architecture note
 
@@ -200,6 +214,6 @@ The slow part is the status check that runs every hour. It takes 0.15 seconds wh
 | 1 | Postman collection, then CSV import API | Import page with sample data | Offline install script and guide |
 | 2 | Excel import, match IDs of other systems | Show wrong rows, connect page to the API | Test the import from start to end |
 | 3 | First adapter | Asset details page | Backup, and a test with 10,000 assets |
-| 4 | Save in groups, rules in the database | Page to change the rules | Full install on a clean computer |
+| 4 | Save in groups, archive old audit logs | Page to change the rules | Full install on a clean computer |
 
 The Postman collection is made first, so the frontend does not wait for the backend. I would do the design and security work, review every pull request, and merge only when the tests pass. With 2 interns, they share the third column, and the adapter and rules page move to later.

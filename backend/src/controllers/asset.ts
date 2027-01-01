@@ -3,8 +3,8 @@ import mongoose from "mongoose";
 import Asset from "../models/asset.js";
 import { IReading, TStatus } from "../types.js";
 import { addAuditLog } from "../utils/addAuditLog.js";
-import { RULES } from "../utils/config.js";
 import ErrorHandler from "../utils/ErrorHandler.js";
+import { getRules } from "../utils/getRules.js";
 import { getAssetStatus } from "../utils/rulesEngine.js";
 import { saveNewAsset } from "../utils/saveNewAsset.js";
 
@@ -93,6 +93,8 @@ export const updateByID = async (
   next: NextFunction
 ) => {
   try {
+    const rules = await getRules();
+
     const asset = await mongoose.connection.transaction(async (session) => {
       const assetToUpdate = await Asset.findOne(
         { assetId: req.params.id },
@@ -108,7 +110,7 @@ export const updateByID = async (
       const reading = getReading(assetToUpdate.assetId, req.body);
       assetToUpdate.set({
         ...reading,
-        ...getAssetStatus(reading, RULES, new Date()),
+        ...getAssetStatus(reading, rules, new Date()),
       });
       await assetToUpdate.save({ session });
       await addAuditLog(

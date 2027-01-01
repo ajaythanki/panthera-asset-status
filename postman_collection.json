@@ -1,0 +1,243 @@
+{
+  "info": {
+    "name": "Asset Status Service",
+    "description": "Fill the passwords in the Variables tab of this collection. Login first, Postman keeps the cookie for all the next requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "operatorPassword",
+      "value": ""
+    },
+    {
+      "key": "viewerPassword",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login as admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login as operator",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"operator\",\n  \"password\": \"{{operatorPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login as viewer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"viewer\",\n  \"password\": \"{{viewerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Logged in user",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rules",
+      "item": [
+        {
+          "name": "Get all rules",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/rules"
+          }
+        },
+        {
+          "name": "Update a rule (admin)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/rules/fuel-low",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"field\": \"fuelPercent\",\n  \"operator\": \"lessThan\",\n  \"value\": 30,\n  \"status\": \"Warning\",\n  \"message\": \"Fuel is below 30%\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Add a rule (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/rules",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"service-critical\",\n  \"field\": \"daysSinceService\",\n  \"operator\": \"greaterThan\",\n  \"value\": 180,\n  \"status\": \"Critical\",\n  \"message\": \"Last service was more than 180 days ago\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assets",
+      "item": [
+        {
+          "name": "Get assets by status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/assets?status=Warning&page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get one asset",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/assets/GEN-001"
+          }
+        },
+        {
+          "name": "Add an asset (operator)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/assets",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": \"VEH-101\",\n  \"type\": \"vehicle\",\n  \"location\": {\n    \"latitude\": 21.15,\n    \"longitude\": 79.09\n  },\n  \"fuelPercent\": 28,\n  \"lastServiceDate\": \"2026-12-01\",\n  \"faultCodes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update an asset (operator)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/assets/VEH-101",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"vehicle\",\n  \"location\": {\n    \"latitude\": 21.15,\n    \"longitude\": 79.09\n  },\n  \"fuelPercent\": 28,\n  \"lastServiceDate\": \"2026-12-01\",\n  \"faultCodes\": [\n    \"E12\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit log",
+      "item": [
+        {
+          "name": "Get changes, newest first",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/audit-logs"
+          }
+        }
+      ]
+    }
+  ]
+}

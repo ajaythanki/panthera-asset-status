@@ -9,6 +9,7 @@ const seed = async () => {
     await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
 
     const userCount = await addInitialUsers({
+      admin: process.env.ADMIN_PASSWORD || "",
       operator: process.env.OPERATOR_PASSWORD || "",
       viewer: process.env.VIEWER_PASSWORD || "",
     });

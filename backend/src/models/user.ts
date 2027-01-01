@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema<IUser, TUserModel, IUserMethods>(
     },
     role: {
       type: String,
-      enum: ["viewer", "operator"],
+      enum: ["viewer", "operator", "admin"],
       required: [true, "Role is required"],
     },
   },

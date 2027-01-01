@@ -5,6 +5,7 @@ import { addInitialUsers } from "../utils/addInitialUsers.js";
 import { closeTestDb, connectTestDb } from "./test_db.js";
 
 const passwords = {
+  admin: "admin-password",
   operator: "operator-password",
   viewer: "viewer-password",
 };
@@ -49,7 +50,7 @@ describe("when user is saved", () => {
 
   test.each([
     ["short password", { password: "1234567" }],
-    ["unknown role", { role: "admin" }],
+    ["unknown role", { role: "manager" }],
     ["no username", { username: "" }],
   ])("%s is rejected", async (_, changes) => {
     await expect(
@@ -59,11 +60,12 @@ describe("when user is saved", () => {
 });
 
 describe("when initial users are added", () => {
-  test("one operator and one viewer are created", async () => {
-    expect(await addInitialUsers(passwords)).toBe(2);
+  test("one user of every role is created", async () => {
+    expect(await addInitialUsers(passwords)).toBe(3);
 
     const users = await User.find().sort({ username: 1 });
     expect(users.map((user) => user.toJSON())).toEqual([
+      { username: "admin", role: "admin" },
       { username: "operator", role: "operator" },
       { username: "viewer", role: "viewer" },
     ]);
@@ -72,6 +74,7 @@ describe("when initial users are added", () => {
   test("users that already exist are not changed", async () => {
     await addInitialUsers(passwords);
     const count = await addInitialUsers({
+      admin: "new-password",
       operator: "new-password",
       viewer: "new-password",
     });

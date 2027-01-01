@@ -2,7 +2,7 @@
 
 export type TAssetType = "vehicle" | "generator" | "radio";
 export type TStatus = "OK" | "Warning" | "Critical";
-export type TRole = "viewer" | "operator";
+export type TRole = "viewer" | "operator" | "admin";
 
 // Reading sent for an asset
 export interface IReading {
@@ -20,7 +20,7 @@ export interface IReading {
 // Values that a rule can check
 export type TRuleField = "fuelPercent" | "daysSinceService" | "faultCodeCount";
 
-// Single rule from config/rules.json
+// Single rule from config/rules.json or from the database
 export interface IRule {
   id: string;
   field: TRuleField;
@@ -41,9 +41,10 @@ export interface IAsset extends IReading, IAssetStatus {
   updatedAt: Date;
 }
 
-// One change of an asset: who changed what, and when
+// One change of an asset or a rule: who changed what, and when
 export interface IAuditLog {
-  assetId: string;
+  assetId?: string;
+  ruleId?: string; // only when a rule is changed
   action: "create" | "update";
   changedBy: string;
   changes: { field: string; oldValue?: unknown; newValue?: unknown }[];

@@ -4,6 +4,14 @@ import { renderApp, startFakeServer, viewer } from "./test_helper";
 
 const auditLogs = [
   {
+    id: "3",
+    ruleId: "fuel-low",
+    action: "update",
+    changedBy: "admin",
+    changes: [{ field: "value", oldValue: 25, newValue: 30 }],
+    createdAt: "2027-01-01T05:44:04.942Z",
+  },
+  {
     id: "2",
     assetId: "GEN-001",
     action: "update",
@@ -28,7 +36,7 @@ const auditLogs = [
 
 const routes = {
   "GET /auth/me": [200, { user: viewer }] as [number, object],
-  "GET /audit-logs": [200, { auditLogs, total: 2, page: 1, limit: 20 }] as [
+  "GET /audit-logs": [200, { auditLogs, total: 3, page: 1, limit: 20 }] as [
     number,
     object,
   ],
@@ -43,6 +51,15 @@ describe("audit log page", () => {
     expect(within(row).getByText("operator")).toBeVisible();
     expect(within(row).getByText("Updated GEN-001")).toBeVisible();
     expect(within(row).getByText("Fault codes: none → E12")).toBeVisible();
+  });
+
+  test("shows changes of a rule", async () => {
+    startFakeServer(routes);
+    renderApp("/audit-log");
+
+    const row = (await screen.findByText("Limit: 25 → 30")).closest("tr")!;
+    expect(within(row).getByText("admin")).toBeVisible();
+    expect(within(row).getByText("Updated rule fuel-low")).toBeVisible();
   });
 
   test("shows values of a new asset without old values", async () => {

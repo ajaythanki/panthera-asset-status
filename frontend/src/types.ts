@@ -2,7 +2,7 @@
 
 export interface IUser {
   username: string;
-  role: "viewer" | "operator";
+  role: "viewer" | "operator" | "admin";
 }
 
 export interface ICredentials {
@@ -36,7 +36,8 @@ export interface IAssetList {
 
 export interface IAuditLog {
   id: string;
-  assetId: string;
+  assetId?: string;
+  ruleId?: string; // only when a rule is changed
   action: "create" | "update";
   changedBy: string;
   changes: { field: string; oldValue?: unknown; newValue?: unknown }[];

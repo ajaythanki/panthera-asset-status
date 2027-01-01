@@ -5,6 +5,7 @@ import assetRouter from "./routes/asset.js";
 import auditLogRouter from "./routes/auditLog.js";
 import authRouter from "./routes/auth.js";
 import { getFrontendRouter } from "./routes/frontend.js";
+import ruleRouter from "./routes/rule.js";
 import { COOKIE_SECURE, FRONTEND_PATH, TRUST_PROXY } from "./utils/config.js";
 import {
   errorMiddleware,
@@ -32,6 +33,7 @@ app.use(requestLogger);
 app.use("/api/auth", authRouter);
 app.use("/api/assets", assetRouter);
 app.use("/api/audit-logs", auditLogRouter);
+app.use("/api/rules", ruleRouter);
 app.use("/api", unknownEndpoint); // should not return a page
 
 app.use(getFrontendRouter(FRONTEND_PATH));

@@ -11,6 +11,7 @@ import store from "../redux/store";
 type TResponse = [status: number, data: object];
 type TRoutes = Record<string, TResponse | (() => TResponse)>;
 
+const admin = { username: "admin", role: "admin" };
 const operator = { username: "operator", role: "operator" };
 const viewer = { username: "viewer", role: "viewer" };
 const unauthorized: TResponse = [401, { message: "Unauthorized" }];
@@ -54,4 +55,4 @@ const renderApp = (path = "/") => {
   );
 };
 
-export { operator, renderApp, startFakeServer, unauthorized, viewer };
+export { admin, operator, renderApp, startFakeServer, unauthorized, viewer };

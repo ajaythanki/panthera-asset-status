@@ -21,7 +21,7 @@ services:
       timeout: 10s
       retries: 20
 
-  # Adds two users and 50 sample assets, then stops
+  # Adds three users and 50 sample assets, then stops
   seed:
     build: .
     image: asset-status
@@ -29,6 +29,7 @@ services:
     environment:
       MONGODB_URI: mongodb://mongo:27017/asset-status?replicaSet=rs0
       JWT_SECRET: ${JWT_SECRET:?Add JWT_SECRET in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Add ADMIN_PASSWORD in .env}
       OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:?Add OPERATOR_PASSWORD in .env}
       VIEWER_PASSWORD: ${VIEWER_PASSWORD:?Add VIEWER_PASSWORD in .env}
     depends_on:

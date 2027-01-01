@@ -17,7 +17,7 @@ import { IAsset, TStatus } from "../types";
 
 const DashboardPage = () => {
   const user = useSelector((state: TRootState) => state.user.user);
-  const isOperator = user?.role === "operator";
+  const canEdit = user?.role === "operator" || user?.role === "admin";
 
   const [status, setStatus] = useState<TStatus>();
   const [page, setPage] = useState(1);
@@ -41,7 +41,7 @@ const DashboardPage = () => {
     <>
       <Box sx={{ display: "flex", alignItems: "center", mb: 2, minHeight: 40 }}>
         <Typography variant="h1">Assets</Typography>
-        {isOperator && (
+        {canEdit && (
           <Button
             variant="contained"
             sx={{ ml: "auto" }}
@@ -75,7 +75,7 @@ const DashboardPage = () => {
                 <TableContainer>
                   <AssetTable
                     assets={data.assets}
-                    onEdit={isOperator ? openDialog : undefined}
+                    onEdit={canEdit ? openDialog : undefined}
                   />
                 </TableContainer>
                 <TablePagination

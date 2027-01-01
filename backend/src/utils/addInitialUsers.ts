@@ -1,7 +1,7 @@
 import User from "../models/user.js";
 import { TRole } from "../types.js";
 
-const roles: TRole[] = ["operator", "viewer"];
+const roles: TRole[] = ["admin", "operator", "viewer"];
 
 // There is no signup, so the first users are added from here
 const addInitialUsers = async (passwords: Record<TRole, string>) => {

@@ -24,6 +24,11 @@ const labels: Record<string, string> = {
   lastServiceDate: "Last service",
   faultCodes: "Fault codes",
   status: "Status",
+  // fields of a rule
+  field: "Checks",
+  operator: "Condition",
+  value: "Limit",
+  message: "Message",
 };
 
 const formatValue = (field: string, value: unknown) => {
@@ -87,7 +92,8 @@ const AuditLogPage = () => {
         <Paper variant="outlined">
           {data.total === 0 ? (
             <Typography sx={{ p: 4, color: "text.secondary" }}>
-              No changes yet. Every added or updated asset will be shown here.
+              No changes yet. Every added or updated asset and rule will be
+              shown here.
             </Typography>
           ) : (
             <>
@@ -113,7 +119,9 @@ const AuditLogPage = () => {
                         <TableCell>
                           <Box sx={{ fontWeight: 500 }}>
                             {auditLog.action === "create" ? "Added" : "Updated"}{" "}
-                            {auditLog.assetId}
+                            {auditLog.ruleId
+                              ? `rule ${auditLog.ruleId}`
+                              : auditLog.assetId}
                           </Box>
                           {auditLog.changes.map((change) => (
                             <Box
