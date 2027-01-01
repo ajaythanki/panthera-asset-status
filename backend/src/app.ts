@@ -5,7 +5,7 @@ import assetRouter from "./routes/asset.js";
 import auditLogRouter from "./routes/auditLog.js";
 import authRouter from "./routes/auth.js";
 import { getFrontendRouter } from "./routes/frontend.js";
-import { COOKIE_SECURE, FRONTEND_PATH } from "./utils/config.js";
+import { COOKIE_SECURE, FRONTEND_PATH, TRUST_PROXY } from "./utils/config.js";
 import {
   errorMiddleware,
   requestLogger,
@@ -13,6 +13,8 @@ import {
 } from "./utils/middleware.js";
 
 const app = express();
+
+app.set("trust proxy", TRUST_PROXY);
 
 // Add security headers
 app.use(

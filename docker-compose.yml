@@ -43,6 +43,7 @@ services:
       MONGODB_URI: mongodb://mongo:27017/asset-status?replicaSet=rs0
       JWT_SECRET: ${JWT_SECRET:?Add JWT_SECRET in .env}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
     ports:
       - "${PORT:-8080}:8080"
     volumes:

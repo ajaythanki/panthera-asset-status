@@ -18,6 +18,13 @@ if (JWT_SECRET.length < 32) {
 
 const COOKIE_SECURE = process.env.COOKIE_SECURE !== "false";
 
+// Number of proxies in front of the server, needed to know the address of the user
+const TRUST_PROXY = Number(process.env.TRUST_PROXY || 0);
+
+if (!Number.isInteger(TRUST_PROXY) || TRUST_PROXY < 0) {
+  throw new Error("TRUST_PROXY must be a number of proxies, like 0 or 1");
+}
+
 // Folder created by npm run build in frontend
 const FRONTEND_PATH = fileURLToPath(
   new URL("../../../frontend/dist", import.meta.url)
@@ -33,4 +40,5 @@ export {
   MONGODB_URI,
   PORT,
   RULES,
+  TRUST_PROXY,
 };

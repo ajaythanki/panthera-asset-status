@@ -20,7 +20,7 @@ export const requestLogger = (
   next: NextFunction
 ) => {
   // body is not logged, because it can have a password
-  logger.info(req.method, req.path);
+  logger.info(req.ip, req.method, req.path);
   next();
 };
 
