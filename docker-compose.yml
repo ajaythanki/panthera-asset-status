@@ -1,0 +1,57 @@
+services:
+  # Port is not published, so database can be opened only by the services in this file
+  mongo:
+    image: mongo:8.0
+    command: ["--replSet", "rs0"]
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+    healthcheck:
+      # Creates the replica set on the first run, audit log needs it for transactions
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - |
+          try { rs.status() }
+          catch { rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "mongo:27017" }] }) }
+          quit(db.hello().isWritablePrimary ? 0 : 1)
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  # Adds two users and 50 sample assets, then stops
+  seed:
+    build: .
+    image: asset-status
+    command: ["node", "dist/seed.js"]
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/asset-status?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:?Add JWT_SECRET in .env}
+      OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:?Add OPERATOR_PASSWORD in .env}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD:?Add VIEWER_PASSWORD in .env}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  app:
+    build: .
+    image: asset-status
+    init: true # stops the server quickly on docker compose down
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/asset-status?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:?Add JWT_SECRET in .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - "${PORT:-8080}:8080"
+    volumes:
+      # Rules can be changed without a new build, only restart the app
+      - ./backend/config:/app/backend/config:ro
+    restart: unless-stopped
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+volumes:
+  mongo-data:
