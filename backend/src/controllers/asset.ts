@@ -6,6 +6,7 @@ import { addAuditLog } from "../utils/addAuditLog.js";
 import { RULES } from "../utils/config.js";
 import ErrorHandler from "../utils/ErrorHandler.js";
 import { getAssetStatus } from "../utils/rulesEngine.js";
+import { saveNewAsset } from "../utils/saveNewAsset.js";
 
 // Take only the known fields, so user can not send status or any other field
 const getReading = (assetId: string, body: IReading): IReading => {
@@ -78,21 +79,7 @@ export const create = async (
   try {
     const reading = getReading(req.body.assetId, req.body);
 
-    // Save asset and audit log together, if one fails then both are not saved
-    const asset = await mongoose.connection.transaction(async (session) => {
-      const newAsset = new Asset({
-        ...reading,
-        ...getAssetStatus(reading, RULES, new Date()),
-      });
-      await newAsset.save({ session });
-      await addAuditLog(
-        null,
-        newAsset.toObject(),
-        req.user!.username,
-        session
-      );
-      return newAsset;
-    });
+    const asset = await saveNewAsset(reading, req.user!.username);
 
     res.status(201).json({ success: true, message: "Asset Created", asset });
   } catch (error) {
